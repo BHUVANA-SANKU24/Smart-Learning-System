@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Smart Learning System Using Eye Tracking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/static/css/style.css" />
+<!--
+  WebGazer.js: open-source, webcam-based, in-browser gaze estimation
+  (Brown University). Loaded from the project's official host at the
+  user's explicit direction. See README for details / offline fallback.
+-->
+<script src="https://webgazer.cs.brown.edu/webgazer.js" defer></script>
+</head>
+<body data-theme="light" class="pre-load">
+
+  <!-- ===================== Login / role selection ===================== -->
+  <main id="loginScreen" class="screen">
+    <div class="login-stage">
+      <div class="login-frame">
+        <span class="login-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="12" r="9.5" stroke="white" stroke-width="1.3" opacity="0.55"/>
+            <circle cx="12" cy="12" r="5.8" stroke="white" stroke-width="1.3"/>
+            <circle cx="13.6" cy="10.4" r="2.1" fill="white"/>
+          </svg>
+        </span>
+        <h1 class="font-display">Welcome to Focal</h1>
+        <p id="loginPrompt" class="login-prompt">How would you like to continue?</p>
+
+        <div id="roleCards" class="role-cards">
+          <button class="role-card" data-role="student">
+            <span class="role-card-label">Student</span>
+            <span class="role-card-hint">Read, and let Focal notice where you're stuck</span>
+          </button>
+          <button class="role-card" data-role="teacher">
+            <span class="role-card-label">Teacher</span>
+            <span class="role-card-hint">See where your students need help</span>
+          </button>
+        </div>
+
+        <form id="loginForm" class="login-form hidden">
+          <div id="loginRoleBadge" class="login-role-badge"></div>
+          <label class="field-label">
+            Name
+            <input id="loginName" type="text" placeholder="e.g. Bhuvana" required />
+          </label>
+          <label class="field-label">
+            ID
+            <input id="loginId" type="text" placeholder="e.g. 549" required />
+          </label>
+          <div id="loginError" class="error-text"></div>
+          <div class="login-form-actions">
+            <button type="button" id="loginBackBtn" class="btn-text-action">&larr; Back</button>
+            <button type="submit" class="btn-primary-minimal">Continue</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================== STUDENT APPLICATION ===================== -->
+  <div id="studentApp" class="hidden">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="12" r="9.5" stroke="white" stroke-width="1.3" opacity="0.55"/>
+            <circle cx="12" cy="12" r="5.8" stroke="white" stroke-width="1.3"/>
+            <circle cx="13.6" cy="10.4" r="2.1" fill="white"/>
+          </svg>
+        </span>
+        <span class="brand-text font-display">Focal<span class="brand-sub">Smart Learning System Using Eye Tracking</span></span>
+      </div>
+
+      <nav class="student-tabs">
+        <button class="tab-btn" data-view="dashboard">Dashboard</button>
+        <button class="tab-btn" data-view="reading">Reading</button>
+        <button class="tab-btn" data-view="progress">Progress</button>
+        <button class="tab-btn" data-view="settings-tab">Settings</button>
+      </nav>
+
+      <nav class="topbar-actions">
+        <span id="gazeModeBadge" class="gaze-status"><span class="gaze-dot-indicator"></span>not tracking</span>
+        <button id="calibrateBtn" class="btn-minimal" disabled>Calibrate</button>
+        <span id="studentUserChip" class="user-chip"></span>
+        <button id="themeToggle" class="icon-btn" title="Toggle theme">&#127769;</button>
+        <button id="logoutBtn" class="icon-btn" title="Log out">&#8677;</button>
+      </nav>
+    </header>
+
+    <!-- ===================== Student dashboard home ===================== -->
+    <main id="studentDashboardHome" class="screen hidden">
+      <div class="dashboard-home">
+        <p class="eyebrow">DASHBOARD</p>
+        <h1 id="studentGreeting" class="font-display">Welcome back.</h1>
+        <p class="empty-state-copy" style="margin:0">Pick up where you left off, or start something new.</p>
+
+        <div class="home-actions">
+          <button id="homeContinueBtn" class="btn-primary-minimal">Continue reading</button>
+          <button id="homeUploadBtn" class="btn-text-action">Upload a new document</button>
+        </div>
+
+        <div id="homeStats" class="home-stats"></div>
+
+        <div class="home-difficulty">
+          <h3>Areas needing attention</h3>
+          <div id="homeDifficulty" class="difficulty-list"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ===================== Upload / empty state ===================== -->
+    <main id="uploadScreen" class="screen hidden">
+      <div class="empty-state-stage">
+        <div class="empty-state-frame">
+          <p class="eyebrow">FOCAL WORKSPACE</p>
+          <h1 class="font-display">Bring something to read.</h1>
+          <p class="empty-state-copy">Upload a PDF, DOCX, or text file and let Focal understand where you need help.</p>
+
+          <div class="empty-actions">
+            <label class="btn-primary-minimal" id="dropzone">
+              <input type="file" id="fileInput" accept=".pdf,.docx,.txt" hidden />
+              Upload document
+            </label>
+            <button id="sampleBtn" class="btn-text-action">Try a sample</button>
+          </div>
+
+          <div id="uploadError" class="error-text"></div>
+          <span class="file-types-hint">PDF &middot; DOCX &middot; TXT</span>
+
+          <div class="workflow-sequence">
+            <div class="wf-step"><span class="wf-num">01</span><span class="wf-label">Read</span></div>
+            <span class="wf-divider"></span>
+            <div class="wf-step"><span class="wf-num">02</span><span class="wf-label">Observe</span></div>
+            <span class="wf-divider"></span>
+            <div class="wf-step"><span class="wf-num">03</span><span class="wf-label">Understand</span></div>
+            <span class="wf-divider"></span>
+            <div class="wf-step"><span class="wf-num">04</span><span class="wf-label">Assist</span></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ===================== Calibration toast ===================== -->
+    <!-- Brief, non-blocking - no dot grid, no click-through steps. Clicking
+         Calibrate goes straight to tracking after a couple quiet seconds. -->
+    <div id="calibrationToast" class="calibration-toast hidden"></div>
+
+    <!-- ===================== Reading screen ===================== -->
+    <main id="readingScreen" class="screen hidden">
+      <div class="page-nav">
+        <button id="prevPageBtn" class="btn-minimal">&larr; Prev</button>
+        <span id="pageLabel" class="muted"></span>
+        <button id="nextPageBtn" class="btn-minimal">Next &rarr;</button>
+        <span id="docNameLabel" class="doc-name hidden"></span>
+        <span id="statusLabel" class="status-label"></span>
+      </div>
+      <div class="document-stage">
+        <div id="paragraphContainer" class="document-sheet"></div>
+      </div>
+    </main>
+
+    <!-- ===================== Floating contextual assistance ===================== -->
+    <div id="assistCard" class="assist-card hidden">
+      <div class="assist-card-header">
+        <span class="assist-eyebrow">Something caught your attention</span>
+        <button id="assistCloseBtn" class="icon-btn-sm" title="Dismiss">&times;</button>
+      </div>
+      <p id="assistReason" class="assist-reason"></p>
+      <div id="assistBody" class="assist-body"></div>
+    </div>
+
+    <!-- ===================== My Progress ===================== -->
+    <main id="dashboardScreen" class="screen hidden">
+      <div class="dashboard">
+        <div class="dashboard-header">
+          <h1 class="font-display">My Progress</h1>
+          <button id="backToReadingBtn" class="btn-minimal">&larr; Back to reading</button>
+        </div>
+
+        <h3>Overall</h3>
+        <div id="progressOverviewGrid" class="dashboard-grid dashboard-grid-4"></div>
+
+        <h3>This session</h3>
+        <div class="dashboard-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="statTotal">0</div>
+            <div class="stat-label">struggle events</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="statDwell">0s</div>
+            <div class="stat-label">total dwell time on struggled paragraphs</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="statTopReason">-</div>
+            <div class="stat-label">most common trigger</div>
+          </div>
+        </div>
+        <h3>Time spent per struggled paragraph</h3>
+        <div id="dwellChart" class="bar-chart"></div>
+        <h3>Struggle log</h3>
+        <table class="report-table">
+          <thead><tr><th>Page</th><th>Paragraph</th><th>Reason</th><th>Dwell</th><th>Visits</th></tr></thead>
+          <tbody id="reportTableBody"></tbody>
+        </table>
+      </div>
+    </main>
+
+    <!-- ===================== Settings drawer ===================== -->
+    <div id="settingsDrawer" class="settings-drawer hidden">
+      <div class="settings-header">
+        <h3>Settings</h3>
+        <button id="closeSettingsBtn" class="icon-btn" title="Close">&times;</button>
+      </div>
+      <label class="setting-block">
+        <span class="setting-label">Struggle sensitivity</span>
+        <span class="setting-hint">Dwell time before help appears</span>
+        <input type="range" id="dwellSlider" min="2000" max="12000" step="500" value="6000" />
+        <span id="dwellSliderValue" class="setting-value"></span>
+      </label>
+      <label class="switch-row">
+        <span>Read assistance aloud automatically</span>
+        <span class="switch">
+          <input type="checkbox" id="ttsToggle" />
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+        </span>
+      </label>
+      <div class="setting-block">
+        <span class="setting-label">Voice</span>
+        <span class="setting-hint">Used for "Listen" and auto-read, if turned on above</span>
+        <div class="voice-options" id="voiceOptions">
+          <button type="button" class="voice-option active" data-gender="female">Female</button>
+          <button type="button" class="voice-option" data-gender="male">Male</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TEACHER APPLICATION ===================== -->
+  <div id="teacherApp" class="hidden">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="12" r="9.5" stroke="white" stroke-width="1.3" opacity="0.55"/>
+            <circle cx="12" cy="12" r="5.8" stroke="white" stroke-width="1.3"/>
+            <circle cx="13.6" cy="10.4" r="2.1" fill="white"/>
+          </svg>
+        </span>
+        <span class="brand-text font-display">Focal<span class="brand-sub">Smart Learning System Using Eye Tracking</span></span>
+      </div>
+      <nav class="topbar-actions">
+        <span id="teacherUserChip" class="user-chip"></span>
+        <button id="teacherThemeToggle" class="icon-btn" title="Toggle theme">&#127769;</button>
+        <button id="teacherLogoutBtn" class="icon-btn" title="Log out">&#8677;</button>
+      </nav>
+    </header>
+
+    <!-- Student list -->
+    <main id="teacherStudentList" class="screen">
+      <div class="teacher-page">
+        <p class="eyebrow">TEACHER DASHBOARD</p>
+        <h1 class="font-display">Your students.</h1>
+        <p class="empty-state-copy" style="margin:0 0 32px">Select a student to see where they need help.</p>
+        <div id="studentListGrid" class="student-list-grid"></div>
+      </div>
+    </main>
+
+    <!-- Student report -->
+    <main id="teacherStudentReport" class="screen hidden">
+      <div class="teacher-page">
+        <button id="backToStudentListBtn" class="btn-minimal">&larr; All students</button>
+
+        <div class="report-header">
+          <h1 id="reportStudentName" class="font-display">Student</h1>
+          <span id="reportStudentId" class="muted"></span>
+        </div>
+
+        <div class="dashboard-grid dashboard-grid-4" id="teacherOverviewGrid"></div>
+
+        <h3>Potential areas of difficulty</h3>
+        <p class="muted section-hint">Derived from real reading behavior — dwell time, revisits, and explanation requests. Never raw gaze coordinates or camera data.</p>
+        <div id="difficultyAreas" class="difficulty-list"></div>
+
+        <h3>Recent reading sessions</h3>
+        <table class="report-table">
+          <thead><tr><th>Document</th><th>When</th><th>Duration</th></tr></thead>
+          <tbody id="teacherSessionsBody"></tbody>
+        </table>
+
+        <h3>Subject breakdown <span class="demo-pill">SAMPLE DATA</span></h3>
+        <p class="muted section-hint">Focal doesn't yet classify documents by subject/topic — this section illustrates what that view will look like once it does.</p>
+        <div id="subjectBreakdown" class="subject-grid"></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

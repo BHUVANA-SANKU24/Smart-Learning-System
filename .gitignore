@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+data/sessions.db
+data/*.pkl
+data/uploads/
+.DS_Store
+mediapipe_assets/face_mesh/*
+!mediapipe_assets/face_mesh/.gitkeep
+marketing-site/node_modules/
+marketing-site/dist/

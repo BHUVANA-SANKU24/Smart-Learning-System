@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------
+   Design tokens - the single source of truth for the visual system.
+   Tailwind v4 reads @theme and generates matching utility classes
+   (e.g. --color-ink -> text-ink/bg-ink, --radius-card -> rounded-card).
+   --------------------------------------------------------------------- */
+@theme {
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* warm off-white / ivory editorial palette */
+  --color-paper: #f7f7f4;
+  --color-paper-2: #f1f0ea;
+  --color-card: #fcfcfa;
+  --color-ink: #17160f;
+  --color-ink-soft: #4a4840;
+  --color-muted: #837f74;
+  --color-border: #e4e1d8;
+
+  /* restrained accent, derived from "focus / gaze" identity: warm amber-clay */
+  --color-accent: #b5652d;
+  --color-accent-soft: #f1e2d3;
+  --color-accent-ink: #6f3c19;
+
+  /* dark surfaces used sparingly (nav-on-scroll, footer, login side panel) */
+  --color-charcoal: #15140f;
+  --color-charcoal-2: #201f18;
+
+  --radius-card: 22px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
+
+  --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+}
+
+/* utility: editorial serif headline sizing handled per-component via Tailwind,
+   this class only sets the font + slightly negative tracking */
+.font-display {
+  font-family: var(--font-serif);
+  letter-spacing: -0.01em;
+}
+
+/* thin, elegant scrollbar for a premium feel (WebKit) */
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 999px; }
+
+@media (hover: none) {
+  .cursor-dot, .cursor-ring { display: none !important; }
+}
+
+/* native cursor hidden only once CustomCursor confirms a fine (mouse) pointer */
+.cursor-none-desktop, .cursor-none-desktop * {
+  cursor: none !important;
+}
