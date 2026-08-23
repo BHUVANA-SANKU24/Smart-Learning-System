@@ -112,13 +112,6 @@ export YOUTUBE_API_KEY="your-key-here"
 
 ## Web app
 
-```bash
-source venv/bin/activate
-uvicorn backend.app:app --reload --port 8000
-```
-
-Then open **http://127.0.0.1:8000** in your browser.
-
 | Feature | File | Notes |
 |---|---|---|
 | Upload PDF / DOCX / TXT | `backend/documents.py` | Paragraphs extracted server-side, sent to the browser as JSON (no image rendering needed) |
@@ -134,17 +127,3 @@ Then open **http://127.0.0.1:8000** in your browser.
 Because gaze is a browser-side webcam feed, no server-side camera access is
 needed - this also means it works the same whether you run the server
 locally or deploy it, as long as each reader uses their own webcam.
-
-## Testing without a webcam
-
-Every module has been smoke-tested with synthetic input (fixed/simulated
-gaze coordinates driving `FixationTracker`, direct calls into the
-summarizer/definitions/video pipeline, and a full `ReaderApp` construction
-in `--mouse` mode). Actually calibrating and tracking a *real* face requires
-a physical webcam and a display, so please run `python main.py --pdf ... `
-locally to validate that part end-to-end.
-
-## Not yet built (Phase 2 scope, per the project plan)
-
-The teacher/parent monitoring (non-interactive) mode, multi-user accounts,
-and a mobile app are still Phase-2 items and aren't implemented yet.
